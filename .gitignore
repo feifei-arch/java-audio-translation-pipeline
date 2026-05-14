@@ -2,6 +2,9 @@ target/
 output/
 *.log
 *.class
+.venv/
+__pycache__/
+.pytest_cache/
 .idea/
 .vscode/
 .DS_Store

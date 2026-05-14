@@ -55,4 +55,16 @@ final class JsonText {
         }
         throw new IllegalArgumentException("String field is not closed in JSON response: " + fieldName);
     }
+
+    static String extractFirstStringField(String json, String... fieldNames) {
+        IllegalArgumentException lastException = null;
+        for (String fieldName : fieldNames) {
+            try {
+                return extractStringField(json, fieldName);
+            } catch (IllegalArgumentException exception) {
+                lastException = exception;
+            }
+        }
+        throw new IllegalArgumentException("No supported string field found in JSON response: " + String.join(", ", fieldNames), lastException);
+    }
 }
