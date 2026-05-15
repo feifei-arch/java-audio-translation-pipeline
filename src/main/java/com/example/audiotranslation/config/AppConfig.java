@@ -4,6 +4,8 @@ import java.nio.file.Path;
 
 public record AppConfig(
         String openAiApiKey,
+        String openAiBaseUrl,
+        String openAiModel,
         String translateApiKey,
         String asrProvider,
         String asrEndpoint,
@@ -14,6 +16,8 @@ public record AppConfig(
 ) {
     public static AppConfig fromEnvironment() {
         String openAiApiKey = readEnv("OPENAI_API_KEY");
+        String openAiBaseUrl = readEnv("OPENAI_BASE_URL");
+        String openAiModel = readEnv("OPENAI_MODEL");
         String translateApiKey = readEnv("TRANSLATE_API_KEY");
         String asrProvider = readEnv("ASR_PROVIDER");
         String asrEndpoint = readEnv("ASR_ENDPOINT");
@@ -24,6 +28,8 @@ public record AppConfig(
         Path outputPath = outputDirectory == null ? Path.of("output") : Path.of(outputDirectory);
         return new AppConfig(
                 openAiApiKey,
+                openAiBaseUrl == null ? "https://api.openai.com/v1" : openAiBaseUrl,
+                openAiModel == null ? "gpt-4o-mini" : openAiModel,
                 translateApiKey,
                 asrProvider,
                 asrEndpoint,

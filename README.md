@@ -1,33 +1,47 @@
 # java-audio-translation-pipeline
 
-本项目是一个基于 Java 的语音翻译流水线 Demo，实现从本地音频输入、语音识别、文本翻译到语音合成输出的完整流程。项目支持 API 模式、外部 HTTP 服务模式和 Mock 模式，便于在没有 OpenAI API Key 的情况下完成演示和测试。
+本项目是一个基于 Java 的语音翻译流水线 Demo，实现从本地音频或视频输入、语音识别、文本翻译到语音合成输出的完整流程。
 
-## 功能说明
+当前版本已支持：
 
-流程：
+- 本地 Whisper ASR 服务真实识别音频内容
+- GitHub Models / OpenAI-compatible API 进行文本翻译
+- Mock TTS 生成目标语言输出文件
+- 命令行指定源语言和目标语言
+- 没有 API Key 时自动回退到 Mock 模式
 
-1. 读取本地音频文件路径，支持 WAV 或 MP3 等常见音频文件。
-2. 调用 ASR 服务识别音频内容。
-3. 调用翻译服务，将识别文本翻译为目标语言。
-4. 调用 TTS 服务生成目标语言输出文件。
-5. 在控制台打印输入路径、ASR 结果、翻译结果、输出文件路径。
+## 功能流程
 
-当前实现支持命令行指定源语言和目标语言：
-
-```bash
-java -jar target/java-audio-translation-pipeline-1.0.0.jar input.mp3 zh en
+```text
+本地音频/视频文件
+-> ASR 语音识别
+-> 文本翻译
+-> TTS 语音合成
+-> 输出目标语言文件
 ```
+
+示例：
+
+```powershell
+java -jar target\java-audio-translation-pipeline-1.0.0.jar "D:\Captures\demo.mp4" zh en
+```
+
+参数说明：
+
+- 第 1 个参数：本地音频或视频文件路径，例如 `sample.wav`、`sample.mp3`、`demo.mp4`
+- 第 2 个参数：源语言，例如 `zh`
+- 第 3 个参数：目标语言，例如 `en`
 
 ## 技术栈
 
 - Java 17
 - Maven
 - Java HttpClient
-- OpenAI Whisper API 预留 ASR 接口
-- OpenAI Chat Completions API 预留翻译接口
-- 通用 HTTP ASR 接口，支持接入本地 Whisper、Google STT 网关或其他 ASR 服务
-- 通用 HTTP 翻译接口，支持接入 LibreTranslate、DeepL 兼容接口或自定义翻译网关
-- Mock ASR / Mock Translation / Mock TTS 回退实现
+- Python 3.12
+- FastAPI
+- faster-whisper
+- GitHub Models / OpenAI-compatible Chat Completions API
+- Mock TTS
 
 ## 项目结构
 
@@ -35,174 +49,88 @@ java -jar target/java-audio-translation-pipeline-1.0.0.jar input.mp3 zh en
 java-audio-translation-pipeline/
 ├── pom.xml
 ├── README.md
-├── .gitignore
-└── src/main/java/com/example/audiotranslation/
-    ├── AudioTranslationApplication.java
-    ├── config/
-    │   └── AppConfig.java
-    ├── model/
-    │   └── PipelineResult.java
-    └── service/
-        ├── AsrService.java
-        ├── TranslationService.java
-        ├── TtsService.java
-        ├── PipelineService.java
-        ├── OpenAiAsrService.java
-        ├── OpenAiTranslationService.java
-        ├── HttpAsrService.java
-        ├── HttpTranslationService.java
-        ├── MockAsrService.java
-        ├── MockTranslationService.java
-        ├── MockTtsService.java
-        └── JsonText.java
+├── src/main/java/com/example/audiotranslation/
+│   ├── AudioTranslationApplication.java
+│   ├── config/
+│   │   └── AppConfig.java
+│   ├── model/
+│   │   └── PipelineResult.java
+│   └── service/
+│       ├── AsrService.java
+│       ├── TranslationService.java
+│       ├── TtsService.java
+│       ├── PipelineService.java
+│       ├── OpenAiAsrService.java
+│       ├── OpenAiTranslationService.java
+│       ├── HttpAsrService.java
+│       ├── HttpTranslationService.java
+│       ├── MockAsrService.java
+│       ├── MockTranslationService.java
+│       ├── MockTtsService.java
+│       └── JsonText.java
+└── tools/local-asr-server/
+    ├── asr_server.py
+    ├── requirements.txt
+    ├── start-asr-server.ps1
+    └── README.md
 ```
 
 ## 服务选择逻辑
 
 ASR 优先级：
 
-1. 配置 `ASR_ENDPOINT`：调用外部 ASR HTTP 接口。
-2. 配置 `OPENAI_API_KEY`：调用 OpenAI Whisper API。
+1. 配置 `ASR_ENDPOINT`：调用外部 ASR HTTP 接口。本项目内置本地 Whisper ASR 服务。
+2. 配置 `OPENAI_API_KEY`：预留 OpenAI Whisper API。
 3. 都没有配置：使用 Mock ASR。
 
 翻译优先级：
 
 1. 配置 `TRANSLATION_ENDPOINT`：调用外部翻译 HTTP 接口。
-2. 配置 `OPENAI_API_KEY`：调用 OpenAI 翻译。
+2. 配置 `OPENAI_API_KEY`：调用 OpenAI-compatible Chat Completions API。
 3. 都没有配置：使用 Mock Translation。
 
-TTS 当前仍使用 Mock TTS，会在 `output/` 下生成文本文件来模拟语音合成输出。
+TTS 当前使用 Mock TTS，会在 `output/` 目录生成 `.txt` 文件，用于模拟目标语言音频输出。
 
-## 环境变量配置
+## 环境准备
 
-### OpenAI 模式
+### Java 和 Maven
 
-```powershell
-$env:OPENAI_API_KEY="your_openai_api_key"
-```
+本项目使用 Java 17 和 Maven。
 
-### 外部 ASR 接口模式
-
-适合没有 OpenAI Key，但可以使用本地 Whisper 服务、Google STT 网关或其他 ASR 服务的情况。
+本机测试使用：
 
 ```powershell
-$env:ASR_ENDPOINT="http://127.0.0.1:8000/asr"
-$env:ASR_PROVIDER="generic"
+E:\Maven\apache-maven-3.9.9\bin\mvn.cmd clean package
 ```
 
-默认 `generic` 模式会发送 `multipart/form-data`：
+### Python Whisper ASR
 
-- `file`：音频文件
-- `language`：源语言，例如 `zh`
-- `sourceLanguage`：源语言，例如 `zh`
-
-ASR 接口响应 JSON 至少包含以下任意字段之一：
-
-```json
-{"text":"识别出的文本"}
-```
-
-也支持：
-
-```json
-{"transcript":"识别出的文本"}
-```
-
-如果你的 ASR 服务需要 Bearer Token：
-
-```powershell
-$env:ASR_API_KEY="your_asr_api_key"
-```
-
-如果你的 ASR 服务只接受 JSON + Base64 音频：
-
-```powershell
-$env:ASR_PROVIDER="json"
-$env:ASR_ENDPOINT="http://127.0.0.1:8000/asr"
-```
-
-JSON 请求体格式：
-
-```json
-{
-  "fileName": "sample.mp3",
-  "language": "zh",
-  "audioBase64": "..."
-}
-```
-
-### 外部翻译接口模式
-
-推荐没有 OpenAI Key 时使用 LibreTranslate 或你自己的翻译网关：
-
-```powershell
-$env:TRANSLATION_PROVIDER="libretranslate"
-$env:TRANSLATION_ENDPOINT="http://127.0.0.1:5000/translate"
-```
-
-LibreTranslate 兼容请求体：
-
-```json
-{
-  "q": "你好",
-  "source": "zh",
-  "target": "en",
-  "format": "text"
-}
-```
-
-翻译接口响应 JSON 至少包含以下任意字段之一：
-
-```json
-{"translatedText":"Hello"}
-```
-
-也支持：
-
-```json
-{"translation":"Hello"}
-{"text":"Hello"}
-{"result":"Hello"}
-```
-
-DeepL 兼容模式：
-
-```powershell
-$env:TRANSLATION_PROVIDER="deepl"
-$env:TRANSLATION_ENDPOINT="https://api-free.deepl.com/v2/translate"
-$env:TRANSLATE_API_KEY="your_translate_api_key"
-```
-
-## 如何运行
-
-### 1. 编译打包
-
-```bash
-mvn clean package
-```
-
-### 2. 启动本地 Whisper ASR 服务
-
-项目已内置一个本地 Whisper ASR 服务目录：
+本项目内置本地 ASR 服务：
 
 ```text
 tools/local-asr-server
 ```
 
-首次运行需要 Python 3.10+，并会下载 Whisper 模型：
+如果是第一次运行，需要安装依赖：
 
 ```powershell
 cd E:\JavaProjects\java-audio-translation-pipeline\tools\local-asr-server
 E:\Python312\python.exe -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python asr_server.py
 ```
 
-默认服务地址：
+如果已经安装过依赖，直接启动服务：
+
+```powershell
+cd E:\JavaProjects\java-audio-translation-pipeline\tools\local-asr-server
+.\.venv\Scripts\python.exe asr_server.py
+```
+
+启动成功后会看到：
 
 ```text
-http://127.0.0.1:8000/asr
+Uvicorn running on http://127.0.0.1:8000
 ```
 
 健康检查：
@@ -211,51 +139,153 @@ http://127.0.0.1:8000/asr
 curl http://127.0.0.1:8000/health
 ```
 
-### 3. Mock 模式运行
+期望返回：
 
-```bash
-java -jar target/java-audio-translation-pipeline-1.0.0.jar sample.mp3 zh en
+```json
+{"status":"ok"}
 ```
 
-### 4. 本地 Whisper ASR + 外部翻译接口运行
+如果启动时报端口占用：
 
-```powershell
-$env:ASR_ENDPOINT="http://127.0.0.1:8000/asr"
-$env:ASR_PROVIDER="generic"
-$env:TRANSLATION_ENDPOINT="http://127.0.0.1:5000/translate"
-$env:TRANSLATION_PROVIDER="libretranslate"
-java -jar target/java-audio-translation-pipeline-1.0.0.jar sample.mp3 zh en
+```text
+[WinError 10048] address already in use
 ```
 
-如果 multipart 上传在当前 Java 环境中失败，可以改用本地 ASR 服务的 JSON 端点：
+说明 ASR 服务已经在运行。可以直接健康检查，或停止旧进程：
 
 ```powershell
+netstat -ano | findstr :8000
+Stop-Process -Id <PID> -Force
+```
+
+## 完整运行步骤
+
+### 1. 打包 Java 项目
+
+```powershell
+cd E:\JavaProjects\java-audio-translation-pipeline
+E:\Maven\apache-maven-3.9.9\bin\mvn.cmd clean package
+```
+
+### 2. 启动本地 Whisper ASR 服务
+
+打开第一个 PowerShell：
+
+```powershell
+cd E:\JavaProjects\java-audio-translation-pipeline\tools\local-asr-server
+.\.venv\Scripts\python.exe asr_server.py
+```
+
+保持这个窗口不要关闭。
+
+### 3. 配置翻译 API
+
+打开第二个 PowerShell：
+
+```powershell
+cd E:\JavaProjects\java-audio-translation-pipeline
+
 $env:ASR_ENDPOINT="http://127.0.0.1:8000/asr-json"
 $env:ASR_PROVIDER="json"
-java -jar target/java-audio-translation-pipeline-1.0.0.jar sample.mp3 zh en
+
+$env:OPENAI_API_KEY="your_github_pat_or_openai_key"
+$env:OPENAI_BASE_URL="https://models.github.ai/inference"
+$env:OPENAI_MODEL="openai/gpt-4.1"
+
+$env:TRANSLATION_ENDPOINT=""
 ```
 
-运行后控制台会输出：
+说明：
+
+- `OPENAI_API_KEY` 不要写入代码，也不要提交到 GitHub。
+- 使用 GitHub Models 时，`OPENAI_BASE_URL` 配置为 `https://models.github.ai/inference`。
+- GitHub Models 可用于文本翻译；真实 ASR 由本地 Whisper 服务完成。
+
+### 4. 运行语音翻译流水线
+
+示例测试文件：
+
+```text
+D:\Captures\设置 2026-05-14 11-03-01.mp4
+```
+
+运行命令：
+
+```powershell
+java -jar target\java-audio-translation-pipeline-1.0.0.jar "D:\Captures\设置 2026-05-14 11-03-01.mp4" zh en
+```
+
+## 已验证运行结果
+
+本地测试环境：
+
+- ASR：本地 Whisper ASR，端点 `http://127.0.0.1:8000/asr-json`
+- 翻译：GitHub Models OpenAI-compatible API
+- 模型：`openai/gpt-4.1`
+- TTS：Mock TTS
+- 输入文件：`D:\Captures\设置 2026-05-14 11-03-01.mp4`
+- 源语言：`zh`
+- 目标语言：`en`
+
+实际运行日志：
 
 ```text
 ========== Audio Translation Pipeline ==========
-Input audio path: .../sample.mp3
+Input audio path: D:\Captures\设置 2026-05-14 11-03-01.mp4
 Source language: zh
 Target language: en
-[ASR] Using external ASR endpoint: http://127.0.0.1:8000/asr
-ASR result: 你好，这是一个语音翻译流水线演示。
-[Translation] Using libretranslate endpoint: http://127.0.0.1:5000/translate
-Translation result: Hello, this is a demo of an audio translation pipeline.
-Output audio path: .../output/tts-output-en-20260513-120000.txt
+[ASR] Using external ASR endpoint: http://127.0.0.1:8000/asr-json
+[ASR] Provider: json
+ASR result: 你好,你好,我是王菲,我是王菲
+[Translation] Using OpenAI-compatible Chat Completions API.
+[Translation] Model: openai/gpt-4.1
+Translation result: Hello, hello, I am Wang Fei, I am Wang Fei.
+[TTS] Using mock TTS. A text file is generated instead of real audio.
+Output audio path: E:\JavaProjects\java-audio-translation-pipeline\output\tts-output-en-20260515-153518.txt
 ================================================
 ```
 
-## Mock 模式说明
+输出文件内容示例：
 
-没有配置 `ASR_ENDPOINT`、`TRANSLATION_ENDPOINT`、`OPENAI_API_KEY` 时，程序不会报错退出，而是自动回退到 Mock 模式：
+```text
+Mock TTS output
+Language: en
+Text: Hello, hello, I am Wang Fei, I am Wang Fei.
+```
 
-- Mock ASR：返回示例中文识别文本。
-- Mock Translation：如果目标语言是 `en`，返回示例英文翻译；其他语言返回带语言标记的 mock 文本。
-- Mock TTS：当前不生成真实音频，而是在 `output/` 目录生成 `.txt` 文件，用于模拟语音合成输出。
+## Mock 模式
 
-这样即使没有任何真实 API Key，也可以完成完整流水线演示。
+如果不配置任何 API 或本地服务，项目仍然可以运行：
+
+```powershell
+java -jar target\java-audio-translation-pipeline-1.0.0.jar sample.mp3 zh en
+```
+
+Mock 行为：
+
+- Mock ASR：返回示例中文识别文本
+- Mock Translation：返回示例英文翻译
+- Mock TTS：在 `output/` 目录生成 `.txt` 文件
+
+## 常见问题
+
+### Input audio file not found
+
+说明传入的文件路径不存在。路径包含空格或中文时必须加引号：
+
+```powershell
+java -jar target\java-audio-translation-pipeline-1.0.0.jar "D:\Captures\demo.mp4" zh en
+```
+
+### 8000 端口占用
+
+说明本地 ASR 服务已经启动，或者有其他进程占用端口：
+
+```powershell
+netstat -ano | findstr :8000
+Stop-Process -Id <PID> -Force
+```
+
+### 不要提交 API Key
+
+`OPENAI_API_KEY` 只通过环境变量配置，不应写入源码、README 或 Git 提交。
